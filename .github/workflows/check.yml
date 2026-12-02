@@ -9,9 +9,27 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: r-lib/actions/setup-r@v2
-      - name: Parse analysis source
-        run: Rscript -e 'invisible(parse(file="analysis.R"))'
+        with:
+          use-public-rspm: true
+      - name: Parse sources
+        run: Rscript -e 'invisible(parse(file="analysis.R")); invisible(parse(file="tests/generate_fixture.R"))'
+      - name: Install dependencies
+        run: Rscript -e 'install.packages(c("BiocManager","ggplot2")); BiocManager::install(c("edgeR","limma"), ask=FALSE, update=FALSE)'
+      - name: Generate synthetic test input
+        run: Rscript tests/generate_fixture.R
+      - name: Execute QC workflow
+        run: Rscript analysis.R
+      - name: Validate fixture results
+        run: |
+          Rscript -e 's <- read.csv("Week4_R_outputs/09_filter_summary.csv"); stopifnot(s$raw_genes==600,s$filtered_genes==550,s$samples==12); c <- read.csv("Week4_R_outputs/06_annotation_changes.csv"); stopifnot(nrow(c)==2); y <- readRDS("Week4_R_outputs/y_filtered.rds"); m <- readRDS("Week4_R_outputs/sampleinfo_corrected.rds"); stopifnot(identical(colnames(y$counts),m$SampleName),all(y$samples$lib.size>0),file.exists("Week4_R_outputs/session_info.txt")); stopifnot(length(list.files("Week4_R_outputs",pattern="MDS.*pdf$"))==4)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-rnaseq-qc
+          path: |
+            Week4_R_outputs/*.pdf
+            Week4_R_outputs/09_filter_summary.csv
+            Week4_R_outputs/session_info.txt
