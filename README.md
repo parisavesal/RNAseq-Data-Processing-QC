@@ -25,13 +25,17 @@ Rscript analysis.R
 
 The script installs missing dependencies and writes outputs to `Week4_R_outputs/`.
 
+## Synthetic smoke test
+
+Without the course inputs, run `Rscript tests/generate_fixture.R` from a disposable checkout with no existing data files, then `Rscript analysis.R`. The fixture contains 600 simulated genes, 12 samples, 50 zero-count genes and two deliberately swapped cell-type labels. It is not GEO data and its outputs do not establish biological conclusions. CI is configured to exercise this fixture and verify filtering, metadata alignment and library sizes. Full execution on the original course data remains unverified.
+
 ## Expected outputs
 
 Metadata comparison tables, library-size diagnostics, filtering summaries, log-CPM plots, MDS plots, and serialized R objects (`y_filtered.rds` and `sampleinfo_corrected.rds`).
 
 ## Data source and limitations
 
-GEO accession: [GSE60450](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE60450). Course-specific metadata must be obtained through an authorized source. This workflow performs QC, not differential expression testing. MDS patterns alone do not prove sample mislabeling. The extracted R script has not been independently rerun in the preparation environment; verify outputs before reporting findings.
+GEO accession: [GSE60450](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE60450). Course-specific metadata must be obtained through an authorized source. This workflow performs QC, not differential expression testing. MDS patterns alone do not prove sample mislabeling. The original course data have not been independently rerun; verify outputs before reporting biological findings. Package versions are recorded in `session_info.txt`.
 
 ## Skills demonstrated
 
