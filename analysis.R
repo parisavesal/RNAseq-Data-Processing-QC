@@ -1,5 +1,5 @@
 # Computational Biomedicine - Tutorial 4
-# Wright-Fisher simulation and GEA quality control
+# RNA-seq expression filtering and metadata quality control
 # Run from a directory containing data/ (or the three .txt files).
 # IMPORTANT: this script makes QC plots; it does not perform differential expression testing.
 
@@ -32,12 +32,17 @@ print(head(seqdata[,seq_len(min(5,ncol(seqdata)))]))
 print(head(sampleinfo))
 # First two columns contain gene annotation, not sequencing counts.
 rownames(seqdata) <- as.character(seqdata$EntrezGeneID)
-counts <- as.matrix(seqdata[, -(1:2),drop=FALSE])
-storage.mode(counts) <- 'integer'
+counts <- as.matrix(seqdata[, setdiff(names(seqdata), c('EntrezGeneID','Length')),drop=FALSE])
+stopifnot(is.numeric(counts), all(is.finite(counts)), all(counts >= 0),
+          all(counts == floor(counts)), all(colSums(counts) > 0))
+storage.mode(counts) <- 'double'
 # Counts use MCL1-DG whereas metadata use MCL1.DG
 colnames(counts) <- sub('^MCL1-([A-Z]{2}).*$', 'MCL1.\\1', colnames(counts))
 stopifnot(!anyDuplicated(colnames(counts)), !anyDuplicated(rownames(counts)))
 match_metadata <- function(info, wanted) {
+  stopifnot(all(c('SampleName','CellType','Status') %in% names(info)),
+            !anyNA(info$SampleName), !anyDuplicated(info$SampleName),
+            !anyNA(info$CellType), !anyNA(info$Status))
   idx <- match(wanted,info$SampleName)
   if (anyNA(idx)) stop('Sample IDs missing in metadata.')
   info <- info[idx,,drop=FALSE]
@@ -71,6 +76,7 @@ dev.off()
 myCPM <- cpm(y)
 keep <- rowSums(myCPM>0.5)>2
 cat('Raw genes:',nrow(y),' Retained genes:',sum(keep),'\n')
+stopifnot(any(keep))
 y <- y[keep,,keep.lib.sizes=TRUE]
 cat('Filtered count matrix:',paste(dim(y$counts),collapse=' x '),'\n')
 write.csv(data.frame(raw_genes=length(keep),filtered_genes=sum(keep),
@@ -102,5 +108,6 @@ plot_mds_qc(sampleinfo_corrected,'Status','14_MDS_corrected_Status.pdf','MDS: co
 
 saveRDS(y, file.path(out,'y_filtered.rds'))
 saveRDS(sampleinfo_corrected,file.path(out,'sampleinfo_corrected.rds'))
+writeLines(capture.output(sessionInfo()), file.path(out,'session_info.txt'))
 cat('\nDONE: Outputs saved in ',normalizePath(out),'\n',sep='')
 cat('Important: MDS clustering suggests anomalies but does not independently prove label errors.\n')
